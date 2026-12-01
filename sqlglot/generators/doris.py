@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import typing as t
 
-from sqlglot import exp
+from sqlglot import exp, transforms
 from sqlglot.dialects.dialect import (
     approx_count_distinct_sql,
     no_filter_sql,
@@ -60,6 +60,16 @@ class DorisGenerator(MySQLGenerator):
 
     TRANSFORMS = {
         **{k: v for k, v in MySQLGenerator.TRANSFORMS.items() if k != exp.ArrayAgg},
+        # Doris supports FULL OUTER JOIN and SEMI/ANTI JOIN natively, so drop
+        # the MySQL emulations for them. QUALIFY is still eliminated: unlike
+        # StarRocks, Doris does not support it.
+        exp.Select: transforms.preprocess(
+            [
+                transforms.eliminate_distinct_on,
+                transforms.eliminate_qualify,
+                transforms.unnest_generate_date_array_using_recursive_cte,
+            ]
+        ),
         exp.AddMonths: rename_func("MONTHS_ADD"),
         exp.ApproxDistinct: approx_count_distinct_sql,
         exp.ArgMax: rename_func("MAX_BY"),

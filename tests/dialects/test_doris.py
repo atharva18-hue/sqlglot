@@ -223,6 +223,15 @@ class TestDoris(Validator):
         )
         self.validate_identity("INSERT OVERWRITE TABLE test PARTITION(p1, p2) VALUES (1, 2)")
 
+    def test_joins(self):
+        # Doris supports these joins natively, so they must round-trip instead
+        # of being rewritten with the MySQL emulations
+        self.validate_identity("SELECT * FROM a FULL OUTER JOIN b ON a.id = b.id")
+        self.validate_identity("SELECT * FROM a LEFT SEMI JOIN b ON a.id = b.id")
+        self.validate_identity("SELECT * FROM a RIGHT SEMI JOIN b ON a.id = b.id")
+        self.validate_identity("SELECT * FROM a LEFT ANTI JOIN b ON a.id = b.id")
+        self.validate_identity("SELECT * FROM a RIGHT ANTI JOIN b ON a.id = b.id")
+
     def test_collect_set(self):
         expression = self.validate_identity("SELECT COLLECT_SET(v, 2) FROM t")
         self.assertIsInstance(expression.expressions[0], exp.AggFunc)
